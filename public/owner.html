@@ -1,0 +1,42 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>chaiY · Owner</title><link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@700&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet"><link rel="stylesheet" href="/app.css"><link rel="manifest" href="/owner.webmanifest"><meta name="theme-color" content="#fdf8f0"><link rel="apple-touch-icon" href="/icon-192.png"><meta name="apple-mobile-web-app-capable" content="yes"></head>
+<body><div id="app"></div><script src="/common.js"></script><script>
+const rv=(t,id,ok)=>`onclick="act('review',{type:'${t}',id:'${id}',ok:${ok}})"`;
+const onLeave=(u,d)=>S.leaves.some(l=>l.uid===u&&l.day===d&&l.status==='approved');
+function todayStat(u){const a=S.att.find(x=>x.uid===u.id&&x.day===S.day);if(a)return a.status==='approved'?['Present','approved']:a.status==='rejected'?['Photo rejected','rejected']:['Photo waiting','pending'];return onLeave(u.id,S.day)?['On leave','pending']:['Not in yet','pending']}
+function approveV(){
+ const pa=S.att.filter(a=>a.status==='pending'),pl=S.leaves.filter(a=>a.status==='pending');
+ return `<h3>Today</h3>${S.users.map(u=>`<div class="c r"><b>${E(u.name)}</b>${chip(...todayStat(u))}</div>`).join('')}
+ <h3>Shirt photos to approve (${pa.length})</h3>${pa.map(a=>`<div class="c r"><div class="hero"><img class="ph" src="/photos/${E(a.photo)}" alt=""><div><b>${E(a.name)}</b><br><span class="mu">${a.day} · ${T(a.ts)}</span></div></div><div><button class="b p" ${rv('att',a.id,true)}>✓ Approve</button> <button class="b" ${rv('att',a.id,false)}>✗ Reject</button></div></div>`).join('')||'<div class="mu">All clear</div>'}
+ <h3>Leave requests (${pl.length})</h3>${pl.map(l=>`<div class="c r"><span><b>${E(l.name)}</b> · ${l.day}<br>${l.kind==='half'?'Half day '+E(l.from)+'–'+E(l.to):'Full day'}<br><span class="mu">${E(l.reason)}</span></span><div><button class="b p" ${rv('leave',l.id,true)}>✓ Approve</button> <button class="b" ${rv('leave',l.id,false)}>✗ Reject</button></div></div>`).join('')||'<div class="mu">None pending</div>'}`}
+function salesV(){
+ const O=S.orders,to=O.filter(o=>o.day===S.day),sum=a=>a.reduce((s,o)=>s+o.total,0);
+ const top=a=>{const m={};a.forEach(o=>o.items.forEach(i=>m[i.n]=(m[i.n]||0)+i.q));const e=Object.entries(m).sort((x,y)=>y[1]-x[1]).slice(0,5),mx=e[0]?.[1]||1;return e.map(([n,q])=>`<div style="margin-top:10px"><div class="r"><span>${E(n)}</span><b>${q} sold</b></div><div class="bar"><i style="width:${q/mx*100}%"></i></div></div>`).join('')||'<div class="mu" style="margin-top:8px">No sales yet</div>'};
+ const d={};O.forEach(o=>{d[o.day]=d[o.day]||{t:0,n:0};d[o.day].t+=o.total;d[o.day].n++});
+ const ds=Object.keys(d).sort().reverse().slice(0,14),mx=Math.max(1,...ds.map(k=>d[k].t));
+ return `<div class="tiles"><div class="tile"><span class="mu">Today's sales</span><b>${money(sum(to))}</b></div><div class="tile"><span class="mu">Orders today</span><b>${to.length}</b></div></div>
+ <div class="tiles">${['Cash','UPI','Card'].map(p=>`<div class="tile"><span class="mu">${p}</span><b style="font-size:20px">${money(sum(to.filter(o=>o.pay===p)))}</b></div>`).join('')}</div>
+ <div class="c"><b>Best sellers today</b>${top(to)}</div><div class="c"><b>Best sellers all time</b>${top(O)}</div>
+ <h3>Daily sales</h3>${ds.map(k=>`<div class="c"><div class="r"><b>${k}</b><span>${money(d[k].t)} · ${d[k].n} orders</span></div><div class="bar"><i style="width:${d[k].t/mx*100}%"></i></div></div>`).join('')||'<div class="mu">No sales yet</div>'}
+ <h3>Recent bills</h3>${O.slice(-15).reverse().map(o=>`<div class="c r"><span>${T(o.ts)} · ${o.items.map(i=>E(i.n)+' ×'+i.q).join(', ')}<br><span class="mu">${E(o.by)}</span></span><span><b>${money(o.total)}</b> ${chip(o.pay,'pending')}</span></div>`).join('')}`}
+async function addItem(){const f=$('#mf').files[0];act('menu',{name:$('#mn').value,cat:$('#mc').value,price:+$('#mp').value,photo:f?await pic(f,480,true):''},'Item added')}
+async function chPhoto(id,el){if(el.files[0])act('menu/photo',{id,photo:await pic(el.files[0],480,true)},'Photo updated')}
+function menuV(){
+ return `<div class="c"><b>Add item</b><input id="mn" placeholder="Item name"><input id="mc" list="cl" placeholder="Category (Chai, Coffee, Snacks…)"><datalist id="cl">${[...new Set(S.menu.map(m=>m.cat).filter(Boolean))].map(c=>`<option value="${E(c)}">`).join('')}</datalist><input id="mp" type="number" placeholder="Price ₹"><label class="mu">Photo (optional)</label><input id="mf" type="file" accept="image/*"><button class="b p big" onclick="addItem()">Add to menu</button></div>
+ <h3>${S.menu.length} items</h3>${S.menu.map(m=>`<div class="c"><div class="hero">${m.img?`<img class="th" src="/photos/${E(m.img)}" alt="">`:`<div class="noimg" style="width:54px;border-radius:10px;font-size:24px">${E(m.em||'☕')}</div>`}<div style="flex:1"><b>${E(m.name)}</b><br><span class="mu">${E(m.cat||'')} · ${money(m.price)}</span></div></div>
+ <div class="r" style="margin-top:10px"><input id="p_${m.id}" type="number" placeholder="New ₹" style="width:90px;margin:0"><button class="b" onclick="act('menu/price',{id:'${m.id}',price:+$('#p_${m.id}').value})">Set price</button><label class="b">📷 Photo<input type="file" accept="image/*" hidden onchange="chPhoto('${m.id}',this)"></label><button class="b" onclick="if(confirm('Delete this item?'))act('menu/del',{id:'${m.id}'})">Delete</button></div></div>`).join('')}`}
+function staffV(){
+ const mo=S.day.slice(0,7);
+ return S.users.map(u=>{
+  const pres=S.att.filter(a=>a.uid===u.id&&a.status==='approved'&&a.day.startsWith(mo)).length;
+  const lv=S.leaves.filter(l=>l.uid===u.id&&l.status==='approved'&&l.day.startsWith(mo)).reduce((s,l)=>s+(l.kind==='half'?.5:1),0);
+  return `<div class="c"><div class="r"><b style="font-size:18px">${E(u.name)}</b>${chip(...todayStat(u))}</div>
+  <div class="tiles" style="margin:10px 0"><div class="tile"><span class="mu">Salary / month</span><b style="font-size:20px">${money(u.salary)}</b></div><div class="tile"><span class="mu">Present this month</span><b style="font-size:20px">${pres} days</b></div><div class="tile"><span class="mu">Leave (approved)</span><b style="font-size:20px">${lv} days</b></div></div>
+  <div class="mu">Estimated pay after leave: <b>${money(u.salary-u.salary/30*lv)}</b> (30-day month)</div>
+  <div class="r" style="margin-top:10px"><input id="s_${u.id}" type="number" placeholder="New salary" style="width:120px;margin:0"><button class="b" onclick="act('staff/salary',{id:'${u.id}',salary:+$('#s_${u.id}').value},'Salary updated')">Set</button><button class="b" onclick="resetPw('${u.id}')">Reset password</button><button class="b" onclick="if(confirm('Remove this staff member?'))act('staff/del',{id:'${u.id}'})">Remove</button></div></div>`}).join('')+
+ `<h3>Add staff</h3><div class="c"><input id="sn" placeholder="Staff name (used to log in)"><input id="sp" placeholder="Password (min 4)"><input id="ss" type="number" placeholder="Monthly salary ₹"><button class="b p big" onclick="act('staff',{name:$('#sn').value,password:$('#sp').value,salary:+$('#ss').value},'Staff added')">Add staff</button></div>`}
+function resetPw(id){const p=prompt('New password for this staff member (4+ characters)');if(p)act('staff/pass',{id,password:p},'Password reset')}
+function logV(){
+ return `<h3>Attendance</h3>${S.att.slice().reverse().slice(0,60).map(a=>`<div class="c r"><span><b>${E(a.name)}</b> · ${a.day} ${T(a.ts)}</span>${tag(a.status)}</div>`).join('')||'<div class="mu">No records</div>'}
+ <h3>Leaves</h3>${S.leaves.slice().reverse().slice(0,40).map(l=>`<div class="c r"><span><b>${E(l.name)}</b> · ${l.day} · ${l.kind==='half'?E(l.from)+'–'+E(l.to):'Full day'}</span>${tag(l.status)}</div>`).join('')||'<div class="mu">None</div>'}`}
+boot({role:'owner',title:'Owner',tabs:{approve:['Approvals','✅',approveV],pos:['POS','🧾',pos],sales:['Sales','📊',salesV],menu:['Menu','📋',menuV],staff:['Staff','👥',staffV],log:['Log','🗓️',logV]}});
+</script><script>if('serviceWorker'in navigator)navigator.serviceWorker.register('/sw.js')</script></body></html>

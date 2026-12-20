@@ -1,0 +1,18 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>chaiY · Staff</title><link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@700&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet"><link rel="stylesheet" href="/app.css"><link rel="manifest" href="/staff.webmanifest"><meta name="theme-color" content="#fdf8f0"><link rel="apple-touch-icon" href="/icon-192.png"><meta name="apple-mobile-web-app-capable" content="yes"></head>
+<body><div id="app"></div><script src="/common.js"></script><script>
+function checkinV(){
+ const a=S.att.find(x=>x.day===S.day);
+ return `<div class="c"><div class="mu">Hi ${E(S.me.name)} · ${S.day}</div>${a?`<div class="hero" style="margin-top:10px"><img class="ph" src="/photos/${E(a.photo)}" alt=""><div><b>Checked in at ${T(a.ts)}</b><br>${tag(a.status)}</div></div>`:
+ `<p>Take a selfie wearing your chaiY shirt. Attendance counts once the owner approves it.</p><input id="ph" type="file" accept="image/*" capture="user"><button class="b p big" onclick="checkin()">📸 Submit photo &amp; check in</button>`}</div>
+ <h3>Recent days</h3>${S.att.slice().reverse().slice(0,10).map(x=>`<div class="c r"><span>${x.day}</span>${tag(x.status)}</div>`).join('')||'<div class="mu">Nothing yet</div>'}`}
+async function checkin(){
+ const f=$('#ph').files[0];if(!f){msg='Take a photo first';return draw()}
+ act('checkin',{photo:await pic(f,640)},'Submitted. Waiting for owner approval.');
+}
+function leaveV(){
+ return `<div class="c"><select id="lk" onchange="$('#tm').style.display=this.value==='half'?'flex':'none'"><option value="full">Full day</option><option value="half">Half day</option></select>
+ <input id="ld" type="date" value="${S.day}"><div id="tm" class="r" style="display:none"><span>From</span><input id="lf" type="time" value="14:00" style="width:38%"><span>To</span><input id="lt" type="time" value="20:00" style="width:38%"></div>
+ <input id="lr" placeholder="Reason"><button class="b p big" onclick="act('leave',{kind:$('#lk').value,day:$('#ld').value,from:$('#lf').value,to:$('#lt').value,reason:$('#lr').value},'Leave request sent')">Send request</button></div>
+ <h3>My requests</h3>${S.leaves.slice().reverse().map(l=>`<div class="c r"><span><b>${l.day}</b> · ${l.kind==='half'?'Half day '+E(l.from)+'–'+E(l.to):'Full day'}<br><span class="mu">${E(l.reason)}</span></span>${tag(l.status)}</div>`).join('')||'<div class="mu">None</div>'}`}
+boot({role:'staff',title:'Staff',tabs:{checkin:['Check-in','📸',checkinV],leave:['Leave','🌴',leaveV],pos:['POS','🧾',pos]}});
+</script><script>if('serviceWorker'in navigator)navigator.serviceWorker.register('/sw.js')</script></body></html>
